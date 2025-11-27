@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PDF 表格結構偵測器 - GitHub 部署版</title>
+<title>PDF 表格結構偵測器 - 拖曳調整版</title>
 <style>
     body{font-family:'Microsoft JhengHei',sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:20px;line-height:1.6;}
     .box{max-width:1200px;margin:0 auto;background:#1e293b;border-radius:16px;padding:30px;box-shadow:0 20px 60px rgba(0,0,0,0.7);}
@@ -11,51 +11,46 @@
     .up{background:linear-gradient(135deg,#6b46c1,#8b5cf6);color:white;padding:60px;text-align:center;border-radius:16px;cursor:pointer;margin:30px 0;box-shadow:0 15px 40px rgba(139,92,246,0.4);transition:all 0.3s;}
     .up:hover{transform:translateY(-5px);box-shadow:0 20px 50px rgba(139,92,246,0.6);}
     
-    /* 設定與工具列 */
     .settings{background:#334155;padding:20px;border-radius:12px;margin:20px 0;border: 1px solid #475569;}
     .settings label{display:inline-block;margin:10px 15px 10px 0; cursor: pointer;}
     .settings input[type=number]{width:70px;padding:6px;background:#1e293b;border:1px solid #64748b;color:white;border-radius:4px; text-align: center;}
     
-    /* 編輯模式開關 */
     .mode-switch {
         background: #1e293b; padding: 10px 20px; border-radius: 8px; border: 2px solid #8b5cf6;
         display: inline-flex; align-items: center; gap: 10px; color: #e2e8f0; font-weight: bold; cursor: pointer;
     }
-    .mode-switch:hover { background: #2d3748; }
     .mode-switch input { width: 20px; height: 20px; accent-color: #8b5cf6; }
 
-    /* 表格樣式 */
     .table-container {max-height: 500px; overflow-y: auto; border-radius: 12px; margin-top: 20px;}
     table{width:100%;border-collapse:collapse;margin:0;background:#334155;box-shadow:0 10px 30px rgba(0,0,0,0.3);}
     th{background:#8b5cf6;color:white;padding:12px;font-size:15px;position: sticky; top: 0; z-index: 10;}
     td{padding:8px 12px;border-bottom:1px solid #475569;text-align:center; font-size: 14px;}
-    
     input[type=text]{width:100%;padding:8px;background:#1e293b;border:1px solid #64748b;color:white;border-radius:4px;font-size:14px;}
-    input[type=checkbox]{transform:scale(1.3);cursor:pointer; accent-color: #10b981;}
     
     .btn{padding:10px 25px;background:#10b981;color:white;border:none;border-radius:8px;cursor:pointer;font-size:16px;margin:5px;font-weight:bold;transition:all 0.2s;}
     .btn:hover{background:#22c55e;transform:translateY(-2px);}
     .btn-del{background:#ef4444;padding:6px 12px;font-size:13px;}
     .btn-del:hover{background:#dc2626;}
     .btn-sec{background:#64748b;}
-    .btn-sec:hover{background:#475569;}
     
-    /* Canvas 區域 */
     .canvas-wrapper { position: relative; width: 100%; overflow: auto; text-align: center; margin: 20px 0; background: #0f172a; padding: 10px; border-radius: 8px; }
-    canvas{max-width:100%; height:auto; border:2px solid #64748b; border-radius:4px; cursor: default; display: block; margin: 0 auto;}
-    canvas.edit-mode { cursor: crosshair; border-color: #f43f5e; box-shadow: 0 0 15px rgba(244, 63, 94, 0.3); }
+    canvas{max-width:100%; height:auto; border:2px solid #64748b; border-radius:4px; display: block; margin: 0 auto;}
+    
+    /* 動態游標樣式 */
+    canvas.cursor-pointer { cursor: pointer; } /* 預設 */
+    canvas.cursor-crosshair { cursor: crosshair; } /* 插入模式 */
+    canvas.cursor-resize { cursor: col-resize; } /* 拖曳模式 */
 
     .footer{text-align:center;margin-top:40px;color:#94a3b8;font-size: 14px;}
     .page-selector{text-align:center;margin:20px 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 5px;}
-    .page-selector button{padding:6px 12px;background:#475569;color:white;border:none;border-radius:6px;cursor:pointer; transition: 0.2s;}
-    .page-selector button:hover{background:#64748b;}
-    .page-selector button.active{background:#8b5cf6; font-weight: bold; transform: scale(1.1);}
+    .page-selector button{padding:6px 12px;background:#475569;color:white;border:none;border-radius:6px;cursor:pointer;}
+    .page-selector button.active{background:#8b5cf6; font-weight: bold;}
 </style>
 </head>
 <body>
 <div class="box">
-    <h1>PDF 表格結構偵測器 (GitHub版)</h1>
-    <p style="text-align:center;color:#c4b5fd;">自動偵測結構 + 真實底圖輔助 + 手動點擊修正</p>
+    <h1>PDF 表格結構偵測器 v5.0</h1>
+    <p style="text-align:center;color:#c4b5fd;">拖曳調整分隔線 + 自動偵測 + 手動切割</p>
 
     <div class="up" onclick="document.getElementById('f').click()">
         <h2 style="margin:0;font-size:24px;">點擊上傳 PDF 文件</h2>
@@ -69,36 +64,33 @@
 
         <div class="settings">
             <h3 style="margin:0 0 15px 0;color:#e9dcf9; border-bottom: 1px solid #64748b; padding-bottom: 10px;">操作面板</h3>
-            
             <div style="display:flex; flex-wrap:wrap; gap: 20px; align-items: center; justify-content: space-between;">
                 <div>
-                    <label>X 軸容差: <input type="number" id="xTolerance" value="15"></label>
-                    <label>Y 軸容差: <input type="number" id="yTolerance" value="10"></label>
+                    <label>X 容差: <input type="number" id="xTolerance" value="15"></label>
+                    <label>Y 容差: <input type="number" id="yTolerance" value="10"></label>
                     <button class="btn" onclick="window.reanalyze()">重新自動偵測</button>
                 </div>
-
                 <label class="mode-switch">
                     <input type="checkbox" id="editModeCheck" onchange="window.toggleEditMode()">
-                    <span>開啟手動切割模式 (點圖新增分隔線)</span>
+                    <span>開啟「點擊插入」模式</span>
                 </label>
             </div>
         </div>
 
         <div style="text-align:center;">
             <div class="info" style="margin-bottom: 10px; color: #94a3b8; font-size: 14px; min-height: 20px;">
-                <span id="hintText">💡 提示：若自動偵測不準確，請開啟右上方「手動切割模式」，直接在圖片上點擊即可切分欄位。</span>
+                <span id="hintText">💡 提示：滑鼠移到紫色線上可直接「拖曳」調整寬度。若需新增分隔線，請開啟右方開關。</span>
             </div>
             <div class="canvas-wrapper">
                 <canvas id="cv"></canvas>
             </div>
         </div>
 
-        <h3 style="color:#e9dcf9; margin-top: 30px;">欄位資料預覽與編輯</h3>
         <div class="table-container">
             <table id="tab">
                 <thead><tr>
                     <th style="width:50px;">啟用</th>
-                    <th>欄位名稱 (可編輯)</th>
+                    <th>欄位名稱</th>
                     <th style="width:80px;">X (mm)</th>
                     <th style="width:80px;">寬 (mm)</th>
                     <th style="width:60px;">操作</th>
@@ -113,312 +105,304 @@
             <button class="btn btn-sec" onclick="location.reload()">重新上傳</button>
         </div>
     </div>
-
-    <div class="footer">PDF Table Detector v4.0 | Powered by PDF.js (ES Module)</div>
+    <div class="footer">v5.0 Drag & Drop Support | Powered by PDF.js</div>
 </div>
 
 <script type="module">
-    // 引入 PDF.js v4.4.168 (ES Module 版本)
     import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.mjs';
-    
-    // 設定 Worker
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.mjs';
 
-    // 全域狀態
     const state = { 
-        pdf: null, 
-        currentPage: 1, 
-        totalPages: 0,
-        cols: [], 
-        rows: [], 
-        rowH: 10,
-        items: [],
-        scale: 2.0, // 底圖解析度倍率
-        ptToMm: 0.3528,
-        bgImage: null, 
-        isEditMode: false
+        pdf: null, currentPage: 1, totalPages: 0,
+        cols: [], rows: [], rowH: 10, items: [],
+        scale: 2.0, ptToMm: 0.3528, bgImage: null, 
+        isInsertMode: false,
+        // 拖曳相關狀態
+        draggingColIndex: -1, // 正在拖哪一條線 (對應 cols 的 index)
+        dragStartX: 0,
+        hoverColIndex: -1 // 滑鼠目前停在哪條線上
     };
 
     const $ = id => document.getElementById(id);
     const cv = $('cv');
     const ctx = cv.getContext('2d');
 
-    // --- 1. 綁定 HTML 事件 (因為 Module 作用域封閉，需掛載到 window) ---
-    
+    // --- 1. 全域綁定 ---
     window.toggleEditMode = function() {
-        state.isEditMode = $('editModeCheck').checked;
-        const hint = $('hintText');
-        if (state.isEditMode) {
-            cv.classList.add('edit-mode');
-            hint.innerHTML = '🔥 <span style="color:#f43f5e">手動模式開啟中：請移動滑鼠到下方圖片，在想要切分的地方「點擊左鍵」。</span>';
-        } else {
-            cv.classList.remove('edit-mode');
-            hint.innerHTML = '💡 提示：若自動偵測不準確，請開啟右上方「手動切割模式」，直接在圖片上點擊即可切分欄位。';
-        }
+        state.isInsertMode = $('editModeCheck').checked;
+        updateCursor();
     };
-
     window.reanalyze = function() { analyzeStructure(); };
-    
-    window.expJSON = function() {
-        const pxToMm = state.ptToMm / state.scale;
-        const data = {
-            page: state.currentPage,
-            columns: state.cols.filter(c=>c.ok).map(c=>({
-                name: c.name,
-                x: Math.round(c.xPx * pxToMm),
-                width: Math.round(c.wPx * pxToMm)
-            }))
-        };
-        download(JSON.stringify(data,null,2), 'json');
-    };
-
-    window.expCSV = function() {
-        const validCols = state.cols.filter(c=>c.ok);
-        let csv = validCols.map(c=>c.name).join(',') + '\n';
-        
-        // 簡單的行匹配
-        state.rows.forEach(y => {
-            const rowData = validCols.map(col => {
-                const txts = state.items.filter(i => 
-                    i.x >= col.xPx && i.x < col.xPx + col.wPx &&
-                    Math.abs(i.y - y) < (state.rowH / 1.5) // 寬鬆一點的行高判定
-                );
-                // 合併文字
-                return `"${txts.map(t=>t.str).join('').replace(/"/g,'""')}"`;
-            });
-            // 排除空行
-            if(rowData.some(s=>s!=='""')) csv += rowData.join(',') + '\n';
-        });
-        download('\uFEFF'+csv, 'csv'); // 加入 BOM 防止亂碼
-    };
-
-    window.toggleCol = function(idx, val) { state.cols[idx].ok = val; renderCanvas(); };
+    window.toggleCol = function(idx, val) { state.cols[idx].ok = val; renderUI(); };
     window.updateName = function(idx, val) { state.cols[idx].name = val; };
     window.deleteColumn = function(id) {
-        // 刪除欄位邏輯
         const idx = state.cols.findIndex(c => c.id === id);
         if (idx !== -1) {
+            // 刪除該欄位：
+            // 邏輯選擇：刪除線條等於把該欄位合併到「前一個欄位」
+            // 這裡簡單做：直接移除，讓它變空缺，或者你可以把寬度加給前一欄
+            if (idx > 0) {
+                // 將被刪除欄位的寬度加給前一個欄位
+                state.cols[idx - 1].wPx += state.cols[idx].wPx;
+            }
             state.cols.splice(idx, 1);
-            // 刪除後，該空間會自動併入前一個欄位，或留白，這裡我們重新渲染即可
-            // 若要讓前一個欄位自動變寬，可在此實作，目前保持單純刪除分隔線
             renderUI();
         }
     };
+    // 匯出功能保持不變
+    window.expJSON = () => {
+        const pxToMm = state.ptToMm / state.scale;
+        const data = { page: state.currentPage, columns: state.cols.filter(c=>c.ok).map(c=>({name: c.name, x: Math.round(c.xPx*pxToMm), width: Math.round(c.wPx*pxToMm)}))};
+        download(JSON.stringify(data,null,2), 'json');
+    };
+    window.expCSV = () => {
+        const validCols = state.cols.filter(c=>c.ok);
+        let csv = validCols.map(c=>c.name).join(',') + '\n';
+        state.rows.forEach(y => {
+            const rowData = validCols.map(col => {
+                const txts = state.items.filter(i => i.x >= col.xPx && i.x < col.xPx + col.wPx && Math.abs(i.y - y) < (state.rowH/1.5));
+                return `"${txts.map(t=>t.str).join('').replace(/"/g,'""')}"`;
+            });
+            if(rowData.some(s=>s!=='""')) csv += rowData.join(',') + '\n';
+        });
+        download('\uFEFF'+csv, 'csv');
+    };
 
-    // --- 2. 檔案監聽與 Canvas 互動 ---
-
+    // --- 2. 檔案處理 ---
     $('f').addEventListener('change', async e => {
         const file = e.target.files[0];
         if (!file) return;
-        $('status').textContent = '正在啟動 PDF 引擎 (v4)...';
+        $('status').textContent = '正在解析 PDF...';
         $('result').style.display = 'none';
-
         try {
-            const arrayBuffer = await file.arrayBuffer();
-            state.pdf = await pdfjsLib.getDocument({data: arrayBuffer}).promise;
+            const buffer = await file.arrayBuffer();
+            state.pdf = await pdfjsLib.getDocument({data: buffer}).promise;
             state.totalPages = state.pdf.numPages;
             createPageSelector();
             await analyzePage(1);
-            $('status').textContent = '解析完成！';
+            $('status').textContent = '解析完成';
             $('result').style.display = 'block';
-        } catch (err) {
-            alert('錯誤：' + err.message);
-            console.error(err);
+        } catch (err) { alert('錯誤：' + err.message); }
+    });
+
+    // --- 3. 滑鼠互動核心邏輯 (Hover, Drag, Click) ---
+    
+    // 取得滑鼠在 Canvas 內的真實座標
+    function getMousePos(e) {
+        const rect = cv.getBoundingClientRect();
+        const scaleX = cv.width / rect.width;
+        return (e.clientX - rect.left) * scaleX;
+    }
+
+    // 判斷滑鼠是否接近某一條線 (回傳 col index)
+    function getHoverLineIndex(x) {
+        const threshold = 10 * (state.scale / 2); // 判定範圍
+        // 檢查每一欄的「左邊界」
+        for (let i = 0; i < state.cols.length; i++) {
+            if (Math.abs(x - state.cols[i].xPx) < threshold) return i;
+        }
+        // 檢查最後一欄的「右邊界」
+        const lastCol = state.cols[state.cols.length - 1];
+        if (lastCol && Math.abs(x - (lastCol.xPx + lastCol.wPx)) < threshold) {
+            return 'last_edge'; // 特殊標記
+        }
+        return -1;
+    }
+
+    cv.addEventListener('mousemove', e => {
+        const x = getMousePos(e);
+
+        // A. 正在拖曳中
+        if (state.draggingColIndex !== -1) {
+            handleDrag(x);
+            return;
+        }
+
+        // B. 沒拖曳，偵測 Hover
+        const hoverIdx = getHoverLineIndex(x);
+        state.hoverColIndex = hoverIdx;
+        
+        updateCursor();
+    });
+
+    cv.addEventListener('mousedown', e => {
+        const x = getMousePos(e);
+        const hoverIdx = getHoverLineIndex(x);
+
+        if (hoverIdx !== -1) {
+            // 1. 點到了線 -> 開始拖曳
+            state.draggingColIndex = hoverIdx;
+            // 紀錄該欄位的右邊界位置 (拖曳時寬度計算用)
+            if (hoverIdx !== 'last_edge') {
+                const col = state.cols[hoverIdx];
+                col._originalRight = col.xPx + col.wPx; 
+            }
+        } else if (state.isInsertMode) {
+            // 2. 沒點到線 + 開啟插入模式 -> 插入新線
+            insertColumnAt(x);
         }
     });
 
-    cv.addEventListener('mousedown', (e) => {
-        if (!state.isEditMode) return;
-        const rect = cv.getBoundingClientRect();
-        // 計算縮放比例
-        const scaleX = cv.width / rect.width; 
-        const clickX = (e.clientX - rect.left) * scaleX;
-        insertColumnAt(clickX);
+    window.addEventListener('mouseup', () => {
+        if (state.draggingColIndex !== -1) {
+            state.draggingColIndex = -1;
+            renderUI(); // 重新整理表格數據
+        }
     });
 
-    // --- 3. 核心分析邏輯 ---
+    function handleDrag(currX) {
+        const idx = state.draggingColIndex;
+        
+        // 特殊處理：拖曳最後一條邊界
+        if (idx === 'last_edge') {
+            const lastCol = state.cols[state.cols.length - 1];
+            // 限制：不能小於起點
+            if (currX > lastCol.xPx + 10) {
+                lastCol.wPx = currX - lastCol.xPx;
+                renderCanvas();
+                updateTableData(); // 即時更新輸入框數值
+            }
+            return;
+        }
+
+        // 一般處理：拖曳第 idx 欄的「左邊界」 (其實就是 idx-1 的右邊界)
+        const col = state.cols[idx];
+        const prevCol = state.cols[idx - 1];
+
+        // 限制：不能拖超過前一欄的起點，也不能拖超過自己的終點
+        const minX = prevCol ? prevCol.xPx + 10 : 0;
+        const maxX = col.xPx + col.wPx - 10;
+
+        if (currX > minX && currX < maxX) {
+            // 1. 更新這條線的位置 (即當前欄位的 xPx)
+            const oldRight = col.xPx + col.wPx; // 保持右邊界固定
+            col.xPx = currX;
+            col.wPx = oldRight - currX; // 寬度縮水
+
+            // 2. 更新前一欄的寬度 (如果有的話)
+            if (prevCol) {
+                prevCol.wPx = currX - prevCol.xPx;
+            }
+            
+            renderCanvas();
+            updateTableData();
+        }
+    }
+
+    function updateCursor() {
+        if (state.draggingColIndex !== -1 || state.hoverColIndex !== -1) {
+            cv.className = 'cursor-resize';
+            $('hintText').textContent = '↔ 拖曳調整寬度中...';
+            $('hintText').style.color = '#fbbf24';
+        } else if (state.isInsertMode) {
+            cv.className = 'cursor-crosshair';
+            $('hintText').textContent = '✚ 點擊空白處插入新分隔線';
+            $('hintText').style.color = '#f43f5e';
+        } else {
+            cv.className = 'cursor-pointer';
+            $('hintText').textContent = '💡 提示：滑鼠移到紫色線上可直接「拖曳」調整寬度。';
+            $('hintText').style.color = '#94a3b8';
+        }
+    }
+
+    // --- 4. 渲染與邏輯 ---
 
     async function analyzePage(pageNum) {
         state.currentPage = pageNum;
-        $('status').textContent = `正在處理第 ${pageNum} 頁...`;
-
         const page = await state.pdf.getPage(pageNum);
         const viewport = page.getViewport({scale: state.scale});
         
-        // A. 渲染底圖
         const tempCanvas = document.createElement('canvas');
-        tempCanvas.width = viewport.width;
-        tempCanvas.height = viewport.height;
-        const tempCtx = tempCanvas.getContext('2d');
-        await page.render({canvasContext: tempCtx, viewport}).promise;
+        tempCanvas.width = viewport.width; tempCanvas.height = viewport.height;
+        await page.render({canvasContext: tempCanvas.getContext('2d'), viewport}).promise;
         state.bgImage = tempCanvas;
 
-        // B. 取得文字
         const textContent = await page.getTextContent();
         state.items = textContent.items.map(item => ({
-            str: item.str.trim(),
-            x: item.transform[4] * state.scale,
-            y: viewport.height - (item.transform[5] * state.scale),
-            w: item.width * state.scale,
-            h: (item.height || 10) * state.scale
-        })).filter(i => i.str.length > 0);
+            str: item.str.trim(), x: item.transform[4] * state.scale, y: viewport.height - (item.transform[5] * state.scale),
+            w: item.width * state.scale, h: (item.height||10) * state.scale
+        })).filter(i=>i.str.length>0);
 
-        analyzeStructure(viewport.width, viewport.height);
+        analyzeStructure(viewport.width);
     }
 
-    function analyzeStructure(w, h) {
-        const xTol = (Number($('xTolerance').value) || 15) * (state.scale / 3.0); 
-        const yTol = (Number($('yTolerance').value) || 10) * (state.scale / 3.0);
+    function analyzeStructure(w) {
+        const xTol = (Number($('xTolerance').value)||15)*(state.scale/3);
+        const yTol = (Number($('yTolerance').value)||10)*(state.scale/3);
 
-        // 1. 排除標題 (Title Filtering)
-        // 找出頁面最上方且特別寬的文字，視為標題
-        const contentItems = filterTitleItems(state.items);
-
-        // 2. Y 軸偵測
-        const allY = contentItems.map(i => i.y);
-        const rows = clusterValues(allY, yTol).map(c => c.avg).sort((a,b)=>a-b);
+        const items = state.items;
+        // Y 軸
+        const rows = clusterValues(items.map(i=>i.y), yTol).map(c=>c.avg).sort((a,b)=>a-b);
         state.rows = rows;
-        state.rowH = rows.length > 1 ? (rows[rows.length-1] - rows[0]) / (rows.length-1) : 40;
+        state.rowH = rows.length>1 ? (rows[rows.length-1]-rows[0])/(rows.length-1) : 40;
 
-        // 3. X 軸偵測
-        // 只看第一列資料下方的文字來偵測直欄，避免被上方複雜的表頭干擾
-        const bodyItems = contentItems.filter(i => i.y > (rows[0] ? rows[0] - state.rowH : 0));
-        const allX = bodyItems.map(i => i.x);
-        const xClusters = clusterValues(allX, xTol);
-        let edges = xClusters.map(c => c.avg).sort((a,b) => a - b);
-
-        // 4. 建立欄位
+        // X 軸 (排除標題)
+        const bodyItems = items.filter(i => i.y > (rows[0]?rows[0]-state.rowH:0));
+        const edges = clusterValues(bodyItems.map(i=>i.x), xTol).map(c=>c.avg).sort((a,b)=>a-b);
+        
         state.cols = [];
-        const pxToMm = state.ptToMm / state.scale;
-
-        for (let i = 0; i < edges.length; i++) {
-            const edge = edges[i];
+        for(let i=0; i<edges.length; i++) {
             let nextEdge = edges[i+1];
+            if(!nextEdge) nextEdge = Math.max(edges[i]+50, Math.max(...bodyItems.map(t=>t.x+t.w))+10);
             
-            // 處理最後一欄
-            if (!nextEdge) {
-                const maxItemX = Math.max(...contentItems.map(it=>it.x + it.w));
-                nextEdge = Math.max(edge + 50, maxItemX + 10);
-            }
+            // 找名稱
+            const headerLimit = rows.length>0 ? rows[0]+state.rowH : 200;
+            const colTxts = items.filter(t => t.x >= edges[i]-5 && t.x < nextEdge-5 && t.y < headerLimit).sort((a,b)=>a.y-b.y);
+            const name = colTxts.length>0 ? colTxts.map(i=>i.str).join('').substring(0,15) : `欄位${i+1}`;
 
-            // 建立欄位物件 (含表頭合併邏輯)
-            const col = createColObject(edge, nextEdge, i+1);
-            
-            // 過濾掉太窄的雜訊 (小於 2mm)
-            if (col.wPx * pxToMm > 2) state.cols.push(col);
+            if ((nextEdge-edges[i]) * (state.ptToMm/state.scale) > 2) {
+                state.cols.push({
+                    id: Date.now()+Math.random(),
+                    name: name, xPx: edges[i], wPx: nextEdge-edges[i], ok: true
+                });
+            }
         }
         renderUI();
     }
 
-    function filterTitleItems(items) {
-        if (items.length === 0) return [];
-        const avgW = items.reduce((s, i) => s + i.w, 0) / items.length;
-        const sortedY = [...items].sort((a,b) => a.y - b.y);
-        if(sortedY.length === 0) return items;
-        
-        const topLimit = sortedY[0].y + 150 * (state.scale/3); // 頁面頂部區域
-
-        return items.filter(item => {
-            // 如果在頂部，且特別寬 (平均寬度的 3 倍以上)，視為標題排除
-            if (item.y < topLimit && item.w > avgW * 3) return false;
-            // 排除常見干擾字
-            if (item.str.includes('單位:') || item.str.includes('表號')) return false;
-            return true;
-        });
-    }
-
-    function createColObject(startX, endX, index) {
-        // 尋找表頭名稱：在該欄寬度範圍內，且在第一列資料上方的文字
-        // 擴大搜尋範圍：第一列上方 3 倍行高內都算表頭區域
-        const headerLimit = state.rows.length > 0 ? state.rows[0] + state.rowH : 200;
-        
-        const itemsInCol = state.items.filter(t => 
-            t.x >= startX - 5 && t.x < endX - 5 && 
-            t.y < headerLimit
-        ).sort((a,b) => a.y - b.y);
-
-        let name = `欄位${index}`;
-        if (itemsInCol.length > 0) {
-            // 合併多行表頭邏輯：
-            // 將 y 座標相近的視為同一行，若差太多則視為換行，但我們全部串接起來
-            name = itemsInCol.map(i => i.str).join('').substring(0, 15);
-        }
-
-        return {
-            id: Date.now() + Math.random(),
-            name: name,
-            xPx: startX,
-            wPx: endX - startX,
-            ok: true
-        };
-    }
-
     function insertColumnAt(clickX) {
-        const targetIndex = state.cols.findIndex(c => clickX >= c.xPx && clickX < (c.xPx + c.wPx));
-        if (targetIndex !== -1) {
-            const oldCol = state.cols[targetIndex];
+        const idx = state.cols.findIndex(c => clickX >= c.xPx && clickX < (c.xPx + c.wPx));
+        if (idx !== -1) {
+            const oldCol = state.cols[idx];
             const oldEnd = oldCol.xPx + oldCol.wPx;
-            
-            // 更新舊欄位寬度
             oldCol.wPx = clickX - oldCol.xPx;
-            
-            // 插入新欄位
-            const newCol = {
-                id: Date.now(),
-                name: oldCol.name + "_分",
-                xPx: clickX,
-                wPx: oldEnd - clickX,
-                ok: true
-            };
-            state.cols.splice(targetIndex + 1, 0, newCol);
+            state.cols.splice(idx + 1, 0, {
+                id: Date.now(), name: oldCol.name + "_分", xPx: clickX, wPx: oldEnd - clickX, ok: true
+            });
             renderUI();
-        } else {
-            // 點在外面不處理
         }
     }
 
-    // --- 4. 渲染與工具 ---
-
-    function renderUI() {
-        renderCanvas();
-        renderTableList();
-    }
+    function renderUI() { renderCanvas(); renderTableList(); }
 
     function renderCanvas() {
         if (!state.bgImage) return;
-        cv.width = state.bgImage.width;
-        cv.height = state.bgImage.height;
-        
-        // 1. 畫 PDF 底圖
+        cv.width = state.bgImage.width; cv.height = state.bgImage.height;
         ctx.drawImage(state.bgImage, 0, 0);
-        ctx.lineWidth = 2;
-
-        // 2. 畫欄位框線
+        
         state.cols.forEach(c => {
             if (!c.ok) return;
             const x = c.xPx;
-            
             ctx.beginPath();
-            ctx.strokeStyle = '#8b5cf6'; // 紫色分隔線
-            ctx.moveTo(x, 0);
-            ctx.lineTo(x, cv.height);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#8b5cf6';
+            ctx.moveTo(x, 0); ctx.lineTo(x, cv.height);
+            ctx.stroke();
+            
+            // 畫最後一條線
+            const endX = x + c.wPx;
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(139, 92, 246, 0.3)';
+            ctx.moveTo(endX, 0); ctx.lineTo(endX, cv.height);
             ctx.stroke();
 
-            // 半透明背景標示範圍
-            ctx.fillStyle = 'rgba(139, 92, 246, 0.15)';
+            ctx.fillStyle = 'rgba(139, 92, 246, 0.1)';
             ctx.fillRect(x, 0, c.wPx, cv.height);
         });
-
-        // 3. 畫列線 (參考用)
-        ctx.strokeStyle = '#10b981';
-        ctx.lineWidth = 1;
-        ctx.globalAlpha = 0.4;
-        state.rows.forEach(y => {
-            ctx.beginPath();
-            ctx.moveTo(0, y);
-            ctx.lineTo(cv.width, y);
-            ctx.stroke();
-        });
+        
+        // 畫列參考線
+        ctx.strokeStyle = '#10b981'; ctx.lineWidth = 1; ctx.globalAlpha = 0.4;
+        state.rows.forEach(y => { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cv.width, y); ctx.stroke(); });
         ctx.globalAlpha = 1.0;
     }
 
@@ -426,36 +410,28 @@
         const tbody = $('tab').querySelector('tbody');
         tbody.innerHTML = '';
         const pxToMm = state.ptToMm / state.scale;
-        
         state.cols.forEach((c, i) => {
-            const xMm = (c.xPx * pxToMm).toFixed(1);
-            const wMm = (c.wPx * pxToMm).toFixed(1);
-            
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td><input type="checkbox" ${c.ok?'checked':''} onchange="toggleCol(${i}, this.checked)"></td>
-                <td><input type="text" value="${c.name}" onchange="updateName(${i}, this.value)"></td>
-                <td>${xMm}</td>
-                <td>${wMm}</td>
-                <td><button class="btn btn-del" onclick="deleteColumn(${c.id})">刪</button></td>
+                <td><input type="checkbox" ${c.ok?'checked':''} onchange="window.toggleCol(${i}, this.checked)"></td>
+                <td><input type="text" value="${c.name}" onchange="window.updateName(${i}, this.value)"></td>
+                <td id="td-x-${i}">${(c.xPx*pxToMm).toFixed(1)}</td>
+                <td id="td-w-${i}">${(c.wPx*pxToMm).toFixed(1)}</td>
+                <td><button class="btn btn-del" onclick="window.deleteColumn(${c.id})">刪</button></td>
             `;
             tbody.appendChild(tr);
         });
     }
 
-    function createPageSelector() {
-        const p = $('pageSelector'); p.innerHTML = '';
-        for(let i=1; i<=state.totalPages; i++){
-            const b = document.createElement('button');
-            b.textContent = i;
-            b.onclick = ()=>{ 
-                document.querySelectorAll('.page-selector button').forEach(x=>x.classList.remove('active'));
-                b.classList.add('active');
-                analyzePage(i); 
-            };
-            if(i===1) b.classList.add('active');
-            p.appendChild(b);
-        }
+    // 優化效能：拖曳時只更新 DOM 文字，不重繪整個列表
+    function updateTableData() {
+        const pxToMm = state.ptToMm / state.scale;
+        state.cols.forEach((c, i) => {
+            const elX = $(`td-x-${i}`);
+            const elW = $(`td-w-${i}`);
+            if (elX) elX.textContent = (c.xPx*pxToMm).toFixed(1);
+            if (elW) elW.textContent = (c.wPx*pxToMm).toFixed(1);
+        });
     }
 
     function clusterValues(vals, tol) {
@@ -464,23 +440,25 @@
         const clusters = [];
         let cur = {list:[vals[0]]};
         for(let i=1; i<vals.length; i++){
-            if(vals[i] - cur.list[cur.list.length-1] < tol) cur.list.push(vals[i]);
-            else {
-                cur.avg = cur.list.reduce((a,b)=>a+b,0)/cur.list.length;
-                clusters.push(cur);
-                cur = {list:[vals[i]]};
-            }
+            if(vals[i]-cur.list[cur.list.length-1] < tol) cur.list.push(vals[i]);
+            else { cur.avg = cur.list.reduce((a,b)=>a+b,0)/cur.list.length; clusters.push(cur); cur = {list:[vals[i]]}; }
         }
-        cur.avg = cur.list.reduce((a,b)=>a+b,0)/cur.list.length;
-        clusters.push(cur);
+        cur.avg = cur.list.reduce((a,b)=>a+b,0)/cur.list.length; clusters.push(cur);
         return clusters;
     }
-
+    
+    function createPageSelector() {
+        const p = $('pageSelector'); p.innerHTML = '';
+        for(let i=1; i<=state.totalPages; i++){
+            const b = document.createElement('button'); b.textContent = i;
+            b.onclick = ()=>{ document.querySelectorAll('.page-selector button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); analyzePage(i); };
+            if(i===1) b.classList.add('active'); p.appendChild(b);
+        }
+    }
     function download(content, ext) {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([content], {type: ext==='json'?'application/json':'text/csv'}));
-        a.download = `table_export_${Date.now()}.${ext}`;
-        a.click();
+        a.download = `export_${Date.now()}.${ext}`; a.click();
     }
 </script>
 </body>
